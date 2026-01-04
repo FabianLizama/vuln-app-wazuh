@@ -19,7 +19,7 @@ pipeline {
         stage('OWASP ZAP baseline') {
             steps {
                 script {
-                    def target = "http://api:8000/docs" 
+                    def target = "http://api:8000/openapi.json"
                     def scanId = env.BUILD_NUMBER
                     
                     sh "chmod +x jenkins/scripts/run_zap.sh"
