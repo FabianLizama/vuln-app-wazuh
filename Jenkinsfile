@@ -18,10 +18,9 @@ pipeline {
                     docker compose run --rm api sh -c "
                     cd /app && \
                     export PYTHONPATH=/app && \
-                    pytest tests \
-                        --cov=app \
-                        --cov-report=term-missing \
-                        --cov-report=xml
+                    coverage run --source=app -m pytest tests && \
+                    coverage xml --relative-files -o coverage.xml && \
+                    coverage report
                     "
 
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
