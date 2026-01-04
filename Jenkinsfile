@@ -16,11 +16,10 @@ pipeline {
                     docker compose build api
                     docker compose run --rm \
                         -v "$WORKSPACE/vuln-api:/coverage" \
-                        api sh -c "
+                        api sh -c "PYTHONPATH=/app pytest tests \
                         --cov=app \
-                        --cov-report=xml:/coverage.xml \
-                        --cov-report=term
-                    "
+                        --cov-report=xml:/coverage/coverage.xml \
+                        --cov-report=term"
                 '''
             }
         }
