@@ -16,17 +16,11 @@ pipeline {
                     docker compose build api
 
                     docker compose run --rm api sh -c "
-                    cd /app && \
-                    export PYTHONPATH=/app && \
-                    coverage run \
-                    --source=app \
-                    --rcfile=/dev/null \
-                    -m pytest tests
-
-                    coverage xml \
-                    -o coverage.xml
-
-                    coverage report
+                        cd /app && \
+                        export PYTHONPATH=/app && \
+                        coverage run --source=app -m pytest tests && \
+                        coverage xml -o coverage.xml && \
+                        coverage report
                     "
 
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
@@ -34,7 +28,7 @@ pipeline {
                     echo "===== DEBUG coverage.xml ====="
                     sed -n '1,120p' vuln-api/coverage.xml
                     echo "===== END DEBUG ====="
-                    
+
                     ls -lh vuln-api/coverage.xml
                 '''
             }
