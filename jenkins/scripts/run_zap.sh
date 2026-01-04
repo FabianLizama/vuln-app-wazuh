@@ -1,12 +1,12 @@
 #!/bin/bash
-
 TARGET_URL=$1
 SCAN_ID=$2
 
-echo "Ejecutando OWASP ZAP contra: $TARGET_URL"
+# Permisos para que ZAP escriba en la carpeta mapeada
+chmod 777 $(pwd)
 
 docker run --rm \
-  --network host \
+  --network="nombre_de_tu_proyecto_app-network" \
   -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py \
@@ -14,5 +14,3 @@ docker run --rm \
   -r "zap_report_${SCAN_ID}.html" \
   -J "zap_report_${SCAN_ID}.json" \
   -I
-
-echo "Reporte generado: zap_report_${SCAN_ID}.html"
