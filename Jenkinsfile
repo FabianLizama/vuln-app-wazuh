@@ -25,27 +25,36 @@ pipeline {
                 '''
             }
         }
-        
 
+        stage('Export Coverage') {
+            steps {
+                sh '''
+                    docker compose run api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
+                '''
+            }
+        }
+        
         stage('SonarQube Analysis') {
             environment {
                 SONAR_HOST_URL = "http://sonarqube:9000"
                 SONAR_AUTH_TOKEN = credentials('sonar-token')
             }
             steps {
-                sh '''
-                   docker compose run api sh -c "
-                        cd /app && \
+                script {
+                    docker.image('sonarsource/sonar-scanner-cli').inside("--network=vuln-app-wazuh_app-network --user=root") {
+                        sh """
                         sonar-scanner \
                             -Dsonar.projectKey=vuln-app-api \
                             -Dsonar.host.url=${SONAR_HOST_URL} \
                             -Dsonar.login=${SONAR_AUTH_TOKEN} \
-                            -Dsonar.sources=app \
-                            -Dsonar.python.coverage.reportPaths=/app/coverage.xml \
+                            -Dsonar.sources=vuln-api/app \
+                            -Dsonar.tests=vuln-api/tests \
+                            -Dsonar.python.coverage.reportPaths=vuln-api/coverage.xml \
                             -Dsonar.qualitygate.wait=true \
                             -Dsonar.qualitygate.timeout=300
-                    "
-                '''
+                        """
+                    }
+                }
             }
         }
 
@@ -66,6 +75,7 @@ pipeline {
                 }
             }
         }
+
 
         stage('Sincronizar vulnerabilidades desde Wazuh') {
             steps {
