@@ -22,41 +22,19 @@ pipeline {
                 }
             }
         }
-
-        stage('Sincronizar vulnerabilidades desde Wazuh') {
-            steps {
-                script {
-                    sh """
-                    TOKEN=\$(curl -s -X POST ${TARGET_URL}/auth/login \
-                        -H "Content-Type: application/x-www-form-urlencoded" \
-                        -d "username=admin&password=admin" | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
-
-                    curl -s -X POST ${TARGET_URL}/vulns/sync \
-                        -H "Authorization: Bearer \$TOKEN" \
-                        -H "Content-Type: application/json"
-                    """
-                }
-            }
-        }
     } 
 
     post {
-        always {
-            script {
-                def scanId = env.BUILD_NUMBER
-                sh "ls -la reports/" 
-
-                publishHTML(target: [
-                    allowMissing: true, 
-                    alwaysLinkToLastBuild: true,
-                    keepAll: true,
-                    reportDir: 'reports',
-                    reportFiles: "zap_report_${scanId}.html",
-                    reportName: "OWASP ZAP Report"
-                ])
-
-                archiveArtifacts artifacts: "reports/*.html, reports/*.json", allowEmptyArchive: true
-            }
-        }
+    always {
+        archiveArtifacts artifacts: 'reports/*.html, reports/*.json', fingerprint: true
+        publishHTML(target: [
+            allowMissing: false,
+            alwaysLinkToLastBuild: true,
+            keepAll: true,
+            reportDir: 'reports',
+            reportFiles: 'zap_report.html',
+            reportName: 'OWASP ZAP Report'
+        ])
     }
+}
 }

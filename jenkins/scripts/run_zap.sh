@@ -33,11 +33,13 @@ else
     # Pasamos el token como un header adicional a zap-api-scan
     AUTH_HEADER="-z \"Authorization: Bearer $TOKEN\""
 fi
+
+rm -f reports/zap_report.html reports/zap_report.json
 docker run --rm \
     --user root \
     --network=$NETWORK \
     -v "$(pwd)/reports:/zap/wrk:rw" \
     ghcr.io/zaproxy/zaproxy:stable \
     zap-api-scan.py -t "$TARGET" -f openapi \
-    -r "zap_report.html" \
-    -J "zap_report.json" || echo "ZAP finalizó con hallazgos (esto es normal)"
+    -r "zap_report_$BUILD_ID.html" \
+    -J "zap_report_$BUILD_ID.json" || echo "ZAP finalizó con hallazgos (esto es normal)"
