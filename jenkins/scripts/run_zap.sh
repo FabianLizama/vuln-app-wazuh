@@ -2,15 +2,23 @@
 TARGET_URL=$1
 SCAN_ID=$2
 
-NET_NAME=$(docker network ls --filter name=app-network -q | head -n 1)
+NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' api)
 
-# Limpiar posibles restos anteriores y asegurar permisos
+if [ -z "$NET_NAME" ]; then
+    echo "ERROR: No se encontró la red del contenedor 'api'. ¿Está el contenedor corriendo?"
+    exit 1
+fi
+
+echo "Usando red detectada: $NET_NAME"
+
 touch "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 chmod 777 "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 
-echo "Verificando conexión con el host de la API..."
-docker run --rm --network "$NET_NAME" alpine sh -c "until ping -c 1 api; do echo esperando a la api...; sleep 2; done"
+echo "Esperando a que la API en $TARGET_URL esté lista..."
+docker run --rm --network "$NET_NAME" ghcr.io/zaproxy/zaproxy:stable \
+  sh -c "until curl -sSf $TARGET_URL > /dev/null; do echo '.'; sleep 2; done"
 
+# 4. Ejecutar el escaneo
 docker run --rm \
   --user root \
   --network "$NET_NAME" \
