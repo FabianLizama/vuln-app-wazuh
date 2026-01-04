@@ -15,21 +15,13 @@ pipeline {
         stage('Debug OWASP ZAP') {
             steps {
                 script {
-                    sh 'chmod +x jenkins/scripts/run_zap.sh'
-
-                    // 1️⃣ Mostrar versión de ZAP
-                    sh 'docker run --rm ghcr.io/zaproxy/zaproxy:stable zap.sh -version'
-
-                    // 2️⃣ Ejecutar el scan en modo debug y verbose
                     sh """
-                    docker run --rm --network host -v $(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable \
-                    zap-baseline.py \
-                    -t http://api:8000/openapi.json \
+                    docker run --rm --network host -v \$(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable \
+                    zap-baseline.py -t http://api:8000/openapi.json \
                     -r zap_report_${env.BUILD_NUMBER}.html \
                     -J zap_report_${env.BUILD_NUMBER}.json \
                     -d
                     """
-
                     // 3️⃣ Listar directorio de reportes para ver qué se creó
                     sh 'ls -l reports'
                     sh 'ls -l $(pwd)/reports'
