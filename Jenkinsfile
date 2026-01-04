@@ -17,11 +17,13 @@ pipeline {
                     docker compose run --rm \
                         -v "$WORKSPACE/vuln-api:/workspace" \
                         api sh -c " 
-                        PYTHONPATH=/workspace \
-                        pytest /workspace/tests \
-                        --cov=/workspace/app \
-                        --cov-report=xml:/workspace/coverage.xml \
-                        --cov-report=term"
+                        cd /workspace && \
+                        export PYTHONPATH=/workspace && \
+                        pytest tests \
+                        --cov=app \
+                        --cov-report=xml:coverage.xml \
+                        --cov-report=term
+                        "
                 '''
             }
         }
