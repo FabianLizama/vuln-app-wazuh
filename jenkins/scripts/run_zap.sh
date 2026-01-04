@@ -2,37 +2,35 @@
 TARGET_URL=$1
 SCAN_ID=$2
 
-# Buscamos el ID del contenedor que contenga "-api-" en su nombre
+# 1. Identificar red y limpiar restos de ejecuciones fallidas
 CONTAINER_ID=$(docker ps -aqf "name=-api-")
-
-if [ -z "$CONTAINER_ID" ]; then
-    echo "ERROR: No se encontró el contenedor de la API. ¿Está corriendo?"
-    exit 1
-fi
-
-# Obtenemos la red de ese contenedor específico
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
+ZAP_CONTAINER_NAME="zap_scanner_${SCAN_ID}"
 
-echo "Contenedor detectado ID: $CONTAINER_ID"
-echo "Usando red detectada: $NET_NAME"
+# Borramos archivos locales de 0 bytes para evitar confusiones
+rm -f "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
+docker rm -f "${ZAP_CONTAINER_NAME}" 2>/dev/null || true
 
-touch "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
-chmod 777 "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
+echo "Iniciando escaneo en contenedor aislado..."
 
-echo "Esperando a que la API en $TARGET_URL esté lista..."
-docker run --rm --network "$NET_NAME" ghcr.io/zaproxy/zaproxy:stable \
-  sh -c "until curl -sSf $TARGET_URL > /dev/null; do echo '.'; sleep 2; done"
-
-docker run --rm \
-  --user root \
+# 2. Ejecutar ZAP SIN VOLUMEN (-v). Escribirá en su propia carpeta /zap/
+docker run --name "${ZAP_CONTAINER_NAME}" \
   --network "$NET_NAME" \
-  -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py \
   -t "$TARGET_URL" \
   -f openapi \
-  -r "/zap/wrk/zap_report_${SCAN_ID}.html" \
-  -J "/zap/wrk/zap_report_${SCAN_ID}.json" \
+  -r "zap_report.html" \
+  -J "zap_report.json" \
   -I
 
-echo "Reporte generado exitosamente."
+# 3. EXTRAER los archivos desde el contenedor al host
+# Esto funciona siempre en Windows porque es una copia directa, no un montaje
+echo "Extrayendo reportes del contenedor..."
+docker cp "${ZAP_CONTAINER_NAME}:/zap/zap_report.html" "./zap_report_${SCAN_ID}.html"
+docker cp "${ZAP_CONTAINER_NAME}:/zap/zap_report.json" "./zap_report_${SCAN_ID}.json"
+
+# 4. Limpieza final
+docker rm "${ZAP_CONTAINER_NAME}"
+
+echo "Reporte extraído correctamente: zap_report_${SCAN_ID}.html"
