@@ -11,7 +11,7 @@ pipeline {
         stage('Deploy app') {
             steps {
                 sh '''
-                docker compose up -d --build api zap
+                docker compose up -d --build api
                 '''
             }
         }
