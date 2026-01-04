@@ -5,12 +5,18 @@ NETWORK="vuln-app-wazuh_app-network"
 
 echo "--- Iniciando Escaneo Profundo (Build $BUILD_ID) ---"
 
-# 1. Obtener Token para que ZAP pueda entrar a los endpoints protegidos
-# Ajusta la URL de login según tu API (usamos el nombre del servicio 'api' de docker)
+echo "Intentando registrar usuario admin (por si la DB está vacía)..."
+curl -s -X POST http://api:8000/auth/register \
+    -H "Content-Type: application/json" \
+    -d '{"username": "admin", "password": "admin"}' > /dev/null
+
+# 2. Obtener Token
 echo "Obteniendo token de acceso..."
-TOKEN=$(curl -s -X POST http://api:8000/auth/login \
+RESPONSE=$(curl -s -X POST http://api:8000/auth/login \
     -H "Content-Type: application/x-www-form-urlencoded" \
-    -d "username=admin&password=admin" | python3 -c "import sys, json; print(json.load(sys.stdin).get('access_token', ''))")
+    -d "username=admin&password=admin")
+
+TOKEN=$(echo "$RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('access_token', ''))")
 
 if [ -z "$TOKEN" ]; then
     echo "ADVERTENCIA: No se pudo obtener token. El escaneo será limitado (solo endpoints públicos)."

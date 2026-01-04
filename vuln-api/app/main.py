@@ -5,9 +5,15 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from .db import Base, engine, get_db
+from . import models
 from .models import User, WazuhVulnerability
-from .auth import authenticate_user, create_access_token, get_current_user
+from .auth import authenticate_user, create_access_token, get_current_user, get_password_hash
 from .wazuh_client import fetch_all_vulns
+from pydantic import BaseModel
+
+class UserCreate(BaseModel):
+    username: str
+    password: str
 
 Base.metadata.create_all(bind=engine)
 
@@ -16,6 +22,29 @@ app = FastAPI(title="Vulnerability Aggregator API")
 @app.get("/")
 def read_root():
     return {"status": "API is running. Go to /docs for documentation"}
+
+@app.post("/auth/register", status_code=201)
+def register(user_data: UserCreate, db: Session = Depends(get_db)):
+    # 1. Verificar si el usuario ya existe
+    db_user = db.query(models.User).filter(models.User.username == user_data.username).first()
+    if db_user:
+        raise HTTPException(status_code=400, detail="El nombre de usuario ya está registrado")
+
+    # 2. Hashear la contraseña (importante: nunca guardes texto plano)
+    # Asumiendo que usas passlib/bcrypt como es estándar en FastAPI
+    hashed_password = get_password_hash(user_data.password)
+
+    # 3. Crear el nuevo usuario
+    new_user = models.User(
+        username=user_data.username,
+        hashed_password=hashed_password
+    )
+    
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    
+    return {"message": "Usuario creado exitosamente", "username": new_user.username}
 
 @app.post("/auth/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
