@@ -2,37 +2,31 @@
 TARGET_URL=$1
 SCAN_ID=$2
 
-# Buscamos el ID del contenedor que contenga "-api-" en su nombre
 CONTAINER_ID=$(docker ps -aqf "name=-api-")
-
-if [ -z "$CONTAINER_ID" ]; then
-    echo "ERROR: No se encontró el contenedor de la API. ¿Está corriendo?"
-    exit 1
-fi
-
-# Obtenemos la red de ese contenedor específico
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
 
-echo "Contenedor detectado ID: $CONTAINER_ID"
-echo "Usando red detectada: $NET_NAME"
+# 1. Limpiar archivos viejos de 0 bytes si existen
+rm -f "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 
-touch "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
-chmod 777 "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
+echo "Iniciando escaneo ZAP..."
 
-echo "Esperando a que la API en $TARGET_URL esté lista..."
-docker run --rm --network "$NET_NAME" ghcr.io/zaproxy/zaproxy:stable \
-  sh -c "until curl -sSf $TARGET_URL > /dev/null; do echo '.'; sleep 2; done"
-
-docker run --rm \
-  --user root \
+# 2. Ejecutar ZAP SIN MONTAJE DE VOLUMEN (escribirá en su memoria interna)
+# Le ponemos un nombre al contenedor para poder sacarle el archivo después
+docker run --name "zap_scanner_${SCAN_ID}" \
   --network "$NET_NAME" \
-  -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py \
   -t "$TARGET_URL" \
   -f openapi \
-  -r "/zap/wrk/zap_report_${SCAN_ID}.html" \
-  -J "/zap/wrk/zap_report_${SCAN_ID}.json" \
+  -r "zap_report.html" \
+  -J "zap_report.json" \
   -I
 
-echo "Reporte generado exitosamente."
+# 3. EXTRAER los archivos del contenedor hacia tu carpeta (esto salta los bloqueos de permisos)
+docker cp "zap_scanner_${SCAN_ID}:/zap/zap_report.html" "./zap_report_${SCAN_ID}.html"
+docker cp "zap_scanner_${SCAN_ID}:/zap/zap_report.json" "./zap_report_${SCAN_ID}.json"
+
+# 4. Limpiar el contenedor temporal
+docker rm "zap_scanner_${SCAN_ID}"
+
+echo "Reporte extraído con éxito."
