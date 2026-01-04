@@ -14,6 +14,8 @@ pipeline {
             steps {
                 sh '''
                     docker compose build api
+
+                    # Ejecutar tests dentro del contenedor api
                     docker compose run --rm api sh -c "
                         cd /app && \
                         export PYTHONPATH=/app && \
@@ -22,7 +24,12 @@ pipeline {
                         --cov-report=xml:/app/coverage.xml \
                         --cov-report=term
                     "
+
+                    # Copiar coverage.xml desde el contenedor al workspace de Jenkins
+                    CONTAINER_ID=$(docker ps -alq)
+                    docker cp $CONTAINER_ID:/app/coverage.xml vuln-api/coverage.xml
                 '''
+                
             }
         }
         
