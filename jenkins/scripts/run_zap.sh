@@ -25,16 +25,11 @@ echo "Esperando a que la API en $TARGET_URL esté lista..."
 docker run --rm --network "$NET_NAME" ghcr.io/zaproxy/zaproxy:stable \
   sh -c "until curl -sSf $TARGET_URL > /dev/null; do echo '.'; sleep 2; done"
 
-# ... arriba mantén igual ...
-
-# Asegúrate de que la carpeta local existe y tiene permisos totales
-mkdir -p reports
-chmod 777 reports
-
+# Ejecutar el escaneo
 docker run --rm \
   --user root \
   --network "$NET_NAME" \
-  -v "$(pwd)/reports:/zap/wrk:rw" \
+  -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py \
   -t "$TARGET_URL" \
@@ -43,5 +38,4 @@ docker run --rm \
   -J "zap_report_${SCAN_ID}.json" \
   -I
 
-# Mover los archivos de la carpeta reports a la raíz para que Jenkins los vea
-mv reports/zap_report_${SCAN_ID}.* .
+echo "Reporte generado exitosamente."
