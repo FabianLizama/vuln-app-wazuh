@@ -51,7 +51,7 @@ pipeline {
                     alwaysLinkToLastBuild: true,
                     keepAll: true,
                     reportDir: 'reports',
-                    reportFiles: "zap_report.html",
+                    reportFiles: "zap_report_${scanId}.html",
                     reportName: "OWASP ZAP Report"
                 ])
 

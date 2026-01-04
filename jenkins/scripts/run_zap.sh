@@ -33,8 +33,6 @@ else
     # Pasamos el token como un header adicional a zap-api-scan
     AUTH_HEADER="-z \"Authorization: Bearer $TOKEN\""
 fi
-
-rm -f reports/zap_report.html reports/zap_report.json
 docker run --rm \
     --user root \
     --network=$NETWORK \
