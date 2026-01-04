@@ -4,30 +4,30 @@ set -e
 TARGET_URL=$1
 SCAN_ID=$2
 
-WORKDIR="$(pwd)"
-
-echo "Workspace real: $WORKDIR"
+echo "Ejecutando ZAP usando filesystem de Jenkins"
 
 CONTAINER_ID=$(docker ps -aqf "name=-api-")
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
 
-# Limpieza real
-rm -f "$WORKDIR/zap_report_${SCAN_ID}.html" "$WORKDIR/zap_report_${SCAN_ID}.json"
+# ID del contenedor Jenkins
+JENKINS_CONTAINER=$(docker ps -qf "name=jenkins")
+
+# Limpieza previa
+rm -f zap_report_${SCAN_ID}.html zap_report_${SCAN_ID}.json || true
 
 docker run --rm \
-  --user root \
   --network "$NET_NAME" \
-  -v "$WORKDIR:/zap/wrk" \
-  -w /zap/wrk \
+  --volumes-from "$JENKINS_CONTAINER" \
+  -w /var/jenkins_home/workspace/vuln-app-wazuh \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py \
     -t "$TARGET_URL" \
     -f openapi \
-    -r "/zap/wrk/zap_report_${SCAN_ID}.html" \
-    -J "/zap/wrk/zap_report_${SCAN_ID}.json" \
+    -r zap_report_${SCAN_ID}.html \
+    -J zap_report_${SCAN_ID}.json \
     -I
 
-chmod 666 "$WORKDIR"/zap_report_${SCAN_ID}.* || true
+chmod 666 zap_report_${SCAN_ID}.* || true
 
-echo "✔ Reportes ZAP generados"
-ls -lh "$WORKDIR"/zap_report_${SCAN_ID}.*
+echo "✔ Reportes generados:"
+ls -lh zap_report_${SCAN_ID}.*
