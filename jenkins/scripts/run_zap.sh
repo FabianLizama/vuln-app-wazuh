@@ -5,6 +5,11 @@ NETWORK="vuln-app-wazuh_app-network"
 
 echo "--- Iniciando Escaneo Profundo (Build $BUILD_ID) ---"
 
+until $(curl --output /dev/null --silent --head --fail http://api:8000/docs); do
+    printf '.'
+    sleep 2
+done
+
 echo "Intentando registrar usuario admin (por si la DB está vacía)..."
 # 2. Obtener Token
 echo "Obteniendo token de acceso..."
@@ -12,7 +17,13 @@ RESPONSE=$(curl -s -X POST http://api:8000/auth/login \
     -H "Content-Type: application/x-www-form-urlencoded" \
     -d "username=admin&password=admin")
 
-TOKEN=$(echo "$RESPONSE" | python3 -c "import sys, json; print(json.load(sys.stdin).get('access_token', ''))")
+TOKEN=$(echo "$RESPONSE" | python3 -c "import sys, json; 
+try:
+    data = json.load(sys.stdin)
+    print(data.get('access_token', ''))
+except:
+    print('')
+")
 
 if [ -z "$TOKEN" ]; then
     echo "ADVERTENCIA: No se pudo obtener token. El escaneo será limitado (solo endpoints públicos)."
