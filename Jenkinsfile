@@ -21,9 +21,9 @@ pipeline {
                         pytest tests \
                         --cov=app \
                         --cov-report=term-missing \
-                        --cov-report=xml && \
-                        cat coverage.xml
-                    " > vuln-api/coverage.xml
+                        --cov-report=xml 
+                    " 
+                    docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
 
                     ls -lh vuln-api/coverage.xml
                 '''
