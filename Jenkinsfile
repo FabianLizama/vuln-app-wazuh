@@ -16,10 +16,12 @@ pipeline {
                     docker compose build api
 
                     docker compose run --rm api sh -c "
-                        cd /app && \
-                        export PYTHONPATH=/app && \
-                        pytest tests --cov=app --cov-report=term-missing && \
-                        coverage xml -o coverage.xml
+                    cd /app && \
+                    export PYTHONPATH=/app && \
+                    pytest tests \
+                        --cov=app \
+                        --cov-report=term-missing \
+                        --cov-report=xml
                     "
 
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
@@ -37,21 +39,21 @@ pipeline {
             }
             steps {
                 script {
-                    docker.image('sonarsource/sonar-scanner-cli').inside("--network=vuln-app-wazuh_app-network --user=root") {
+                    docker.image('sonarsource/sonar-scanner-cli')
+                    .inside("--network=vuln-app-wazuh_app-network --user=root") {
                         sh '''
                             cd vuln-api
 
                             sonar-scanner \
-                            -Dsonar.projectKey=vuln-app-api \
-                            -Dsonar.host.url=http://sonarqube:9000 \
-                            -Dsonar.login=$SONAR_AUTH_TOKEN \
-                            -Dsonar.sources=app \
-                            -Dsonar.tests=tests \
-                            -Dsonar.python.coverage.reportPaths=coverage.xml \
-                            -Dsonar.python.version=3.12 \
-                            -Dsonar.sourceEncoding=UTF-8 \
-                            -Dsonar.qualitygate.wait=true \
-                            -Dsonar.qualitygate.timeout=300
+                                -Dsonar.projectKey=vuln-app-api \
+                                -Dsonar.host.url=http://sonarqube:9000 \
+                                -Dsonar.login=$SONAR_AUTH_TOKEN \
+                                -Dsonar.sources=app \
+                                -Dsonar.tests=tests \
+                                -Dsonar.python.coverage.reportPaths=coverage.xml \
+                                -Dsonar.sourceEncoding=UTF-8 \
+                                -Dsonar.qualitygate.wait=true \
+                                -Dsonar.qualitygate.timeout=300
                         '''
                     }
                 }
