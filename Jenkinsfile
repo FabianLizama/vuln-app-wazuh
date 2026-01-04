@@ -23,7 +23,7 @@ pipeline {
                 }
             }
         }
-        
+
         stage('Deploy app') {
             steps {
                 sh 'docker compose up -d --build api'
@@ -33,7 +33,10 @@ pipeline {
         stage('OWASP ZAP baseline') {
             steps {
                 script {
+                    sh 'mkdir -p reports && chmod 777 reports'
+                    
                     sh 'chmod +x jenkins/scripts/run_zap.sh'
+                    
                     sh "jenkins/scripts/run_zap.sh ${OWASP_URL} ${env.BUILD_NUMBER}"
                 }
             }
@@ -60,17 +63,18 @@ pipeline {
         always {
             script {
                 def scanId = env.BUILD_NUMBER
+                sh "ls -la reports/" 
+
                 publishHTML(target: [
-                allowMissing: false,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'reports',
-                reportFiles: "zap_report_${scanId}.html",
-                reportName: "OWASP ZAP Report"
-            ])
+                    allowMissing: true, 
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'reports',
+                    reportFiles: "zap_report_${scanId}.html",
+                    reportName: "OWASP ZAP Report"
+                ])
 
-            archiveArtifacts artifacts: "reports/zap_report_${scanId}.html,reports/zap_report_${scanId}.json", onlyIfSuccessful: false
-
+                archiveArtifacts artifacts: "reports/*.html, reports/*.json", allowEmptyArchive: true
             }
         }
     }

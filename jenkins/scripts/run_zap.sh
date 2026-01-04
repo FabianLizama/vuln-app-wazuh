@@ -24,17 +24,13 @@ fi
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
 echo "Usando red: $NET_NAME"
 
-# Ejecutar ZAP
-docker run --rm \
-  --user $(id -u):$(id -g) \
-  --network "$NET_NAME" \
-  -v "$REPORT_DIR":/zap/wrk:rw \
-  ghcr.io/zaproxy/zaproxy:stable \
-  zap-baseline.py \
-    -t "$TARGET_URL" \
-    -r /zap/wrk/zap_report_${SCAN_ID}.html \
-    -J /zap/wrk/zap_report_${SCAN_ID}.json \
-    -I
+docker run --rm --network=${3:-app-network} \
+    -v "$(pwd)/reports:/zap/wrk:rw" \
+    -u root \
+    ghcr.io/zaproxy/zaproxy:stable zap.py -cmd \
+    -t $1 \
+    -format html \
+    -report "zap_report_$2.html" 
 
 # Verificar reportes
 echo "Reportes generados:"
