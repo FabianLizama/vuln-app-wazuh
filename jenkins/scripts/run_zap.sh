@@ -40,4 +40,5 @@ docker run --rm \
     ghcr.io/zaproxy/zaproxy:stable \
     zap-api-scan.py -t "$TARGET" -f openapi \
     -r "zap_report.html" \
-    -J "zap_report.json" || echo "ZAP finalizó con hallazgos (esto es normal)"
+    -J "zap_report.json" \
+    -z "Authorization: Bearer $TOKEN" || echo "ZAP finalizó"
