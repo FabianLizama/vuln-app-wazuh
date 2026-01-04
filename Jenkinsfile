@@ -3,10 +3,9 @@ pipeline {
     environment {
         APP_IMAGE = "vuln-api:${env.BUILD_NUMBER}"
         APP_PORT  = "8000"
-        TARGET_URL = "https://165.227.59.98:9200"
+        TARGET_URL = "https://165.227.59.98:9200"  // ajusta según tu entorno
         OWASP_URL = "http://api:8000/openapi.json"
     }
-    
     stages {
         stage('Deploy app') {
             steps {
@@ -23,20 +22,41 @@ pipeline {
                 }
             }
         }
-    }
+
+        stage('Sincronizar vulnerabilidades desde Wazuh') {
+            steps {
+                script {
+                    sh """
+                    TOKEN=\$(curl -s -X POST ${TARGET_URL}/auth/login \
+                        -H "Content-Type: application/x-www-form-urlencoded" \
+                        -d "username=admin&password=admin" | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+
+                    curl -s -X POST ${TARGET_URL}/vulns/sync \
+                        -H "Authorization: Bearer \$TOKEN" \
+                        -H "Content-Type: application/json"
+                    """
+                }
+            }
+        }
+    } 
 
     post {
         always {
-            archiveArtifacts artifacts: 'reports/*.html, reports/*.json', fingerprint: true
-            
-            publishHTML(target: [
-                allowMissing: false,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: 'reports',
-                reportFiles: 'zap_report.html',
-                reportName: 'OWASP ZAP Report'
-            ])
+            script {
+                def scanId = env.BUILD_NUMBER
+                sh "ls -la reports/" 
+
+                publishHTML(target: [
+                    allowMissing: true, 
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: 'reports',
+                    reportFiles: "zap_report.html",
+                    reportName: "OWASP ZAP Report"
+                ])
+
+                archiveArtifacts artifacts: "reports/*.html, reports/*.json", allowEmptyArchive: true
+            }
         }
-    } 
-} 
+    }
+}
