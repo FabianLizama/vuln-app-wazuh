@@ -25,7 +25,7 @@ pipeline {
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
 
                     xmllint --noout vuln-api/coverage.xml
-                    
+
                     ls -lh vuln-api/coverage.xml
                 '''
             }
@@ -45,11 +45,13 @@ pipeline {
 
                             sonar-scanner \
                             -Dsonar.projectKey=vuln-app-api \
-                            -Dsonar.host.url=${SONAR_HOST_URL} \
-                            -Dsonar.login=${SONAR_AUTH_TOKEN} \
+                            -Dsonar.host.url=http://sonarqube:9000 \
+                            -Dsonar.login=$SONAR_AUTH_TOKEN \
                             -Dsonar.sources=app \
                             -Dsonar.tests=tests \
                             -Dsonar.python.coverage.reportPaths=coverage.xml \
+                            -Dsonar.python.version=3.12 \
+                            -Dsonar.sourceEncoding=UTF-8 \
                             -Dsonar.qualitygate.wait=true \
                             -Dsonar.qualitygate.timeout=300
                         '''
