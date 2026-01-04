@@ -1,39 +1,29 @@
 pipeline {
     agent any
-
     environment {
         APP_IMAGE = "vuln-api:${env.BUILD_NUMBER}"
         APP_PORT  = "8000"
         TARGET_URL = "https://165.227.59.98:9200"  // ajusta según tu entorno
     }
-
     stages {
         stage('Deploy app') {
             steps {
-                sh '''
-                docker compose up -d --build api
-                '''
+                sh 'docker compose up -d --build api'
             }
         }
-
         stage('OWASP ZAP baseline') {
             steps {
                 script {
                     def target = "http://api:8000/openapi.json"
                     def scanId = env.BUILD_NUMBER
-                    
                     sh "chmod +x jenkins/scripts/run_zap.sh"
-                    
                     sh "jenkins/scripts/run_zap.sh ${target} ${scanId}"
                 }
             }
-    }
-
+        }
         stage('Sincronizar vulnerabilidades desde Wazuh') {
             steps {
                 script {
-                    // Llamas al endpoint /auth/login y /vulns/sync con curl
-                    // (aquí asumo usuario admin:admin creado previamente)
                     sh """
                     TOKEN=\$(curl -s -X POST ${TARGET_URL}/auth/login \
                         -H "Content-Type: application/x-www-form-urlencoded" \
@@ -46,7 +36,7 @@ pipeline {
                 }
             }
         }
-    }
+    } 
 
     post {
         always {
