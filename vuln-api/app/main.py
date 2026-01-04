@@ -13,6 +13,10 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Vulnerability Aggregator API")
 
+@app.get("/")
+def read_root():
+    return {"status": "API is running. Go to /docs for documentation"}
+
 @app.post("/auth/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = authenticate_user(db, form_data.username, form_data.password)
