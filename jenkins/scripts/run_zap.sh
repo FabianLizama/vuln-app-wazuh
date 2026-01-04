@@ -4,21 +4,31 @@ set -e
 TARGET_URL=$1
 SCAN_ID=$2
 
-NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \
-  $(docker ps -aqf "name=-api-"))
+REPORT_DIR="$(pwd)/reports"
+mkdir -p "$REPORT_DIR"
 
-rm -f reports/zap_report_${SCAN_ID}.html reports/zap_report_${SCAN_ID}.json || true
+echo "Ejecutando OWASP ZAP contra: $TARGET_URL"
+echo "Reportes en: $REPORT_DIR"
 
+# Limpiar reportes previos
+rm -f "$REPORT_DIR/zap_report_${SCAN_ID}.html" "$REPORT_DIR/zap_report_${SCAN_ID}.json" || true
+
+# Identificar red del contenedor API
+CONTAINER_ID=$(docker ps -aqf "name=-api-")
+NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
+
+# Ejecutar ZAP
 docker run --rm \
   --user root \
   --network "$NET_NAME" \
-  -v "$(pwd)/reports:/zap/wrk" \
+  -v "$REPORT_DIR":/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
-  zap-api-scan.py \
+  zap-baseline.py \
     -t "$TARGET_URL" \
-    -f openapi \
     -r /zap/wrk/zap_report_${SCAN_ID}.html \
     -J /zap/wrk/zap_report_${SCAN_ID}.json \
     -I
 
-ls -lh reports/zap_report_${SCAN_ID}.*
+# Verificar reportes
+echo "Reportes generados:"
+ls -lh "$REPORT_DIR/zap_report_${SCAN_ID}.*"
