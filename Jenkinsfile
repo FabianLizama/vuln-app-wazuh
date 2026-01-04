@@ -43,14 +43,16 @@ pipeline {
             script {
                 def scanId = env.BUILD_NUMBER
                 publishHTML(target: [
-                    allowMissing: false,
-                    alwaysLinkToLastBuild: true,
-                    keepAll: true,
-                    reportDir: '.',
-                    reportFiles: "zap_report_${scanId}.html",
-                    reportName: "OWASP ZAP Report"
-                ])
-                archiveArtifacts artifacts: "zap_report_${scanId}.html,zap_report_${scanId}.json", onlyIfSuccessful: false
+                allowMissing: false,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: "zap_report_${scanId}.html",
+                reportName: "OWASP ZAP Report"
+            ])
+
+            archiveArtifacts artifacts: "reports/zap_report_${scanId}.html,reports/zap_report_${scanId}.json", onlyIfSuccessful: false
+
             }
         }
     }

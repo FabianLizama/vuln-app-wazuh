@@ -4,29 +4,23 @@ set -e
 TARGET_URL=$1
 SCAN_ID=$2
 
-echo "Ejecutando ZAP correctamente con /zap/wrk"
+echo "ZAP scan → reports/"
 
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \
   $(docker ps -aqf "name=-api-"))
 
-JENKINS_CONTAINER=$(docker ps -qf "name=jenkins")
+# Limpieza
+rm -f reports/zap_report_${SCAN_ID}.html reports/zap_report_${SCAN_ID}.json
 
 docker run --rm \
   --network "$NET_NAME" \
-  --volumes-from "$JENKINS_CONTAINER" \
-  -w /zap/wrk \
+  -v "$(pwd)/reports:/zap/wrk" \
   ghcr.io/zaproxy/zaproxy:stable \
-  bash -c "
-    rm -f zap_report_${SCAN_ID}.html zap_report_${SCAN_ID}.json &&
-    zap-api-scan.py \
-      -t '$TARGET_URL' \
-      -f openapi \
-      -r zap_report_${SCAN_ID}.html \
-      -J zap_report_${SCAN_ID}.json \
-      -I
-  "
+  zap-api-scan.py \
+    -t "$TARGET_URL" \
+    -f openapi \
+    -r /zap/wrk/zap_report_${SCAN_ID}.html \
+    -J /zap/wrk/zap_report_${SCAN_ID}.json \
+    -I
 
-chmod 666 zap_report_${SCAN_ID}.* || true
-
-echo "✔ Reportes generados:"
-ls -lh zap_report_${SCAN_ID}.*
+ls -lh reports/zap_report_${SCAN_ID}.*
