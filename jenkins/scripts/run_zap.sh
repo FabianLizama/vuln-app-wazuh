@@ -13,8 +13,9 @@ docker run --rm \
   --network "$NET_NAME" \
   -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
-  zap-baseline.py \
+  zap-api-scan.py \
   -t "$TARGET_URL" \
+  -f openapi \
   -r "zap_report_${SCAN_ID}.html" \
   -J "zap_report_${SCAN_ID}.json" \
   -I
