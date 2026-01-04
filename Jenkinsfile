@@ -3,9 +3,10 @@ pipeline {
     environment {
         APP_IMAGE = "vuln-api:${env.BUILD_NUMBER}"
         APP_PORT  = "8000"
-        TARGET_URL = "https://165.227.59.98:9200"  // ajusta según tu entorno
+        TARGET_URL = "https://165.227.59.98:9200"
         OWASP_URL = "http://api:8000/openapi.json"
     }
+    
     stages {
         stage('Deploy app') {
             steps {
@@ -22,19 +23,20 @@ pipeline {
                 }
             }
         }
-    } 
+    }
 
     post {
-    always {
-        archiveArtifacts artifacts: 'reports/*.html, reports/*.json', fingerprint: true
-        publishHTML(target: [
-            allowMissing: false,
-            alwaysLinkToLastBuild: true,
-            keepAll: true,
-            reportDir: 'reports',
-            reportFiles: 'zap_report.html',
-            reportName: 'OWASP ZAP Report'
-        ])
-    }
-}
-}
+        always {
+            archiveArtifacts artifacts: 'reports/*.html, reports/*.json', fingerprint: true
+            
+            publishHTML(target: [
+                allowMissing: false,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: 'zap_report.html',
+                reportName: 'OWASP ZAP Report'
+            ])
+        }
+    } 
+} 
