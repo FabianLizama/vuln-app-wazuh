@@ -17,5 +17,4 @@ docker run --rm \
   -r "zap_report_${SCAN_ID}.html" \
   -J "zap_report_${SCAN_ID}.json" \
   -I
-
-sudo chown $(id -u):$(id -g) zap_report_${SCAN_ID}.* || true
+chown $(id -u):$(id -g) zap_report_${SCAN_ID}.* || true
