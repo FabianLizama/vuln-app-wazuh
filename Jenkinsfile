@@ -29,6 +29,24 @@ pipeline {
             }
         }
 
+        post {
+        always {
+            script {
+                def scanId = env.BUILD_NUMBER
+                publishHTML(target: [
+                    allowMissing: false,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
+                    reportDir: '.',
+                    reportFiles: "zap_report_${scanId}.html",
+                    reportName: "OWASP ZAP Report"
+                ])
+                
+                archiveArtifacts artifacts: "zap_report_${scanId}.html,zap_report_${scanId}.json", onlyIfSuccessful: false
+            }
+        }
+    }
+
         stage('Sincronizar vulnerabilidades desde Wazuh') {
             steps {
                 script {
