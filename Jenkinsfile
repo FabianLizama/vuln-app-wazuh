@@ -21,7 +21,7 @@ pipeline {
                 sh 'chmod +x scripts/run_zap.sh'
                 script {
                     def scanId = env.BUILD_NUMBER
-                    sh "scripts/run_zap.sh ${TARGET_URL} ${scanId}"
+                    sh "jenkins/scripts/run_zap.sh ${TARGET_URL} ${scanId}"
                 }
             }
         }
