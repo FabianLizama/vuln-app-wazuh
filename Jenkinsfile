@@ -34,10 +34,8 @@ pipeline {
             steps {
                 script {
                     sh 'mkdir -p reports && chmod 777 reports'
-                    
                     sh 'chmod +x jenkins/scripts/run_zap.sh'
-                    
-                    sh "jenkins/scripts/run_zap.sh ${OWASP_URL} ${env.BUILD_NUMBER}"
+                    sh "./jenkins/scripts/run_zap.sh ${OWASP_URL} ${env.BUILD_NUMBER}"
                 }
             }
         }
