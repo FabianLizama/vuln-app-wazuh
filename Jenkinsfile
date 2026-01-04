@@ -14,9 +14,7 @@ pipeline {
             steps {
                 sh '''
                     docker compose build api
-
-                    # Ejecutar tests dentro del contenedor api
-                    docker compose run --rm api sh -c "
+                    docker compose run api sh -c "
                         cd /app && \
                         export PYTHONPATH=/app && \
                         pytest tests \
@@ -24,12 +22,7 @@ pipeline {
                         --cov-report=xml:/app/coverage.xml \
                         --cov-report=term
                     "
-
-                    # Copiar coverage.xml desde el contenedor al workspace de Jenkins
-                    CONTAINER_ID=$(docker ps -alq)
-                    docker cp $CONTAINER_ID:/app/coverage.xml vuln-api/coverage.xml
                 '''
-                
             }
         }
         
@@ -40,22 +33,19 @@ pipeline {
                 SONAR_AUTH_TOKEN = credentials('sonar-token')
             }
             steps {
-                script {
-                    docker.image('sonarsource/sonar-scanner-cli').inside("--network=vuln-app-wazuh_app-network --user=root") {
-                        sh """
+                sh '''
+                   docker compose run api sh -c "
+                        cd /app && \
                         sonar-scanner \
                             -Dsonar.projectKey=vuln-app-api \
                             -Dsonar.host.url=${SONAR_HOST_URL} \
                             -Dsonar.login=${SONAR_AUTH_TOKEN} \
-                            -Dsonar.sources=vuln-api/app \
+                            -Dsonar.sources=app \
+                            -Dsonar.python.coverage.reportPaths=/app/coverage.xml \
                             -Dsonar.qualitygate.wait=true \
-                            -Dsonar.qualitygate.timeout=300 \
-                            -Dsonar.python.coverage.reportPaths=vuln-api/coverage.xml
-                        """
-                        // Nota: Cuando habilites los tests, recuerda añadir esta línea al comando de arriba:
-                        // -Dsonar.python.coverage.reportPaths=coverage.xml
-                    }
-                }
+                            -Dsonar.qualitygate.timeout=300
+                    "
+                '''
             }
         }
 
