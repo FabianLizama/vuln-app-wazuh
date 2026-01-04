@@ -20,11 +20,11 @@ pipeline {
                         export PYTHONPATH=/app && \
                         pytest tests \
                         --cov=app \
-                        --cov-report=xml:/tmp/coverage.xml \
-                        --cov-report=term && \
-                        cat /tmp/coverage.xml
+                        --cov-report=term \
+                        --cov-report=xml && \
+                        cat coverage.xml
                     " > vuln-api/coverage.xml
-                    
+
                     ls -lh vuln-api/coverage.xml
                 '''
             }
