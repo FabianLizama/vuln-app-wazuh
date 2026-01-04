@@ -4,9 +4,7 @@ SCAN_ID=$2
 
 NET_NAME=$(docker network ls --filter name=app-network -q | head -n 1)
 
-# Creamos el archivo antes para asegurar que exista y sea escribible
-touch "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
-chmod 777 "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
+echo "Usando red: $NET_NAME"
 chmod 777 $(pwd)
 
 docker run --rm \
@@ -19,3 +17,5 @@ docker run --rm \
   -r "zap_report_${SCAN_ID}.html" \
   -J "zap_report_${SCAN_ID}.json" \
   -I
+
+sudo chown $(id -u):$(id -g) zap_report_${SCAN_ID}.* || true
