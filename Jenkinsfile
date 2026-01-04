@@ -27,24 +27,6 @@ pipeline {
                     sh "jenkins/scripts/run_zap.sh ${target} ${scanId}"
                 }
             }
-        }
-
-        post {
-        always {
-            script {
-                def scanId = env.BUILD_NUMBER
-                publishHTML(target: [
-                    allowMissing: false,
-                    alwaysLinkToLastBuild: true,
-                    keepAll: true,
-                    reportDir: '.',
-                    reportFiles: "zap_report_${scanId}.html",
-                    reportName: "OWASP ZAP Report"
-                ])
-                
-                archiveArtifacts artifacts: "zap_report_${scanId}.html,zap_report_${scanId}.json", onlyIfSuccessful: false
-            }
-        }
     }
 
         stage('Sincronizar vulnerabilidades desde Wazuh') {
@@ -70,19 +52,16 @@ pipeline {
         always {
             script {
                 def scanId = env.BUILD_NUMBER
-                // Publicar reporte HTML de ZAP (si tienes HTML Publisher)
                 publishHTML(target: [
+                    allowMissing: false,
+                    alwaysLinkToLastBuild: true,
+                    keepAll: true,
                     reportDir: '.',
                     reportFiles: "zap_report_${scanId}.html",
-                    reportName: "OWASP ZAP Report",
-                    keepAll: true,
-                    alwaysLinkToLastBuild: true
+                    reportName: "OWASP ZAP Report"
                 ])
                 archiveArtifacts artifacts: "zap_report_${scanId}.html,zap_report_${scanId}.json", onlyIfSuccessful: false
             }
-
-            // Limpieza opcional
-            sh 'docker ps -a'
         }
     }
 }
