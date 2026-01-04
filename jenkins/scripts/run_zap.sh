@@ -6,10 +6,6 @@ NETWORK="vuln-app-wazuh_app-network"
 echo "--- Iniciando Escaneo Profundo (Build $BUILD_ID) ---"
 
 echo "Intentando registrar usuario admin (por si la DB está vacía)..."
-curl -s -X POST http://api:8000/auth/register \
-    -H "Content-Type: application/json" \
-    -d '{"username": "admin", "password": "admin"}' > /dev/null
-
 # 2. Obtener Token
 echo "Obteniendo token de acceso..."
 RESPONSE=$(curl -s -X POST http://api:8000/auth/login \
