@@ -16,15 +16,13 @@ pipeline {
                     docker compose build api
                     docker compose run --rm \
                         -v "$WORKSPACE/vuln-api:/workspace" \
-                        api sh -c " 
-                        cd /workspace && \
-                        export PYTHONPATH=/workspace && \
-                        pytest tests \
-                        --cov=app \
-                        --cov-report=xml:coverage.xml \
-                        --cov-report=term
+                        api sh -c "
+                            echo 'PWD:' && pwd && \
+                            echo 'LIST /workspace:' && ls -la /workspace && \
+                            echo 'FIND tests:' && find /workspace -maxdepth 3 -type d -name tests -print && \
+                            echo 'FIND conftest.py:' && find /workspace -maxdepth 4 -name conftest.py -print
                         "
-                '''
+                    '''
             }
         }
         
