@@ -18,7 +18,7 @@ pipeline {
 
         stage('OWASP ZAP baseline') {
             steps {
-                sh 'chmod +x scripts/run_zap.sh'
+                sh 'chmod +x jenkins/scripts/run_zap.sh'
                 script {
                     def scanId = env.BUILD_NUMBER
                     sh "jenkins/scripts/run_zap.sh ${TARGET_URL} ${scanId}"
