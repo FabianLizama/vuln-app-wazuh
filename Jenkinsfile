@@ -4,6 +4,7 @@ pipeline {
         APP_IMAGE = "vuln-api:${env.BUILD_NUMBER}"
         APP_PORT  = "8000"
         TARGET_URL = "https://165.227.59.98:9200"  // ajusta según tu entorno
+        OWASP_URL = "http://api:8000/openapi.json"
     }
     stages {
         stage('Deploy app') {
@@ -12,34 +13,15 @@ pipeline {
             }
         }
 
-        stage('Debug OWASP ZAP') {
-            steps {
-                script {
-                    sh """
-                    docker run --rm --network host -v \$(pwd):/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable \
-                    zap-baseline.py -t http://api:8000/openapi.json \
-                    -r zap_report_${env.BUILD_NUMBER}.html \
-                    -J zap_report_${env.BUILD_NUMBER}.json \
-                    -d
-                    """
-                    // 3️⃣ Listar directorio de reportes para ver qué se creó
-                    sh 'ls -l reports'
-                    sh 'ls -l $(pwd)/reports'
-
-                    // 4️⃣ Opcional: mostrar logs de ZAP (si existen)
-                    sh 'cat $(pwd)/reports/zap_report_${env.BUILD_NUMBER}.log || echo "No hay logs generados"'
-                }
-            }
-        }
-
         stage('OWASP ZAP baseline') {
             steps {
                 script {
-                    sh "chmod +x jenkins/scripts/run_zap.sh"
-                    sh "jenkins/scripts/run_zap.sh http://api:8000/openapi.json ${env.BUILD_NUMBER}"
+                    sh 'chmod +x jenkins/scripts/run_zap.sh'
+                    sh "jenkins/scripts/run_zap.sh ${OWASP_URL} ${env.BUILD_NUMBER}"
                 }
             }
         }
+
         stage('Sincronizar vulnerabilidades desde Wazuh') {
             steps {
                 script {
