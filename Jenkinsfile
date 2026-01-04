@@ -7,6 +7,23 @@ pipeline {
         OWASP_URL = "http://api:8000/openapi.json"
     }
     stages {
+        stage('Debug Info') {
+            steps {
+                script {
+                    echo "--- DEBUG: Variables de Entorno ---"
+                    // Muestra todas las variables de entorno disponibles
+                    sh 'env | sort'
+
+                    echo "--- DEBUG: Verificando conectividad ---"
+                    // Prueba si el puerto de la app responde (ignora errores con || true)
+                    sh "curl -Is ${OWASP_URL} | head -n 1 || echo 'OWASP_URL no accesible aún'"
+                    
+                    // Prueba conectividad básica a la IP de destino
+                    sh "nc -zv 165.227.59.98 9200 || echo 'No se puede conectar a la IP de destino'"
+                }
+            }
+        }
+        
         stage('Deploy app') {
             steps {
                 sh 'docker compose up -d --build api'
