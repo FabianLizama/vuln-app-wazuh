@@ -14,25 +14,22 @@ pipeline {
             steps {
                 sh '''
                     docker compose build api
-                    docker compose run api sh -c "
+
+                    docker compose run --rm api sh -c "
                         cd /app && \
                         export PYTHONPATH=/app && \
                         pytest tests \
                         --cov=app \
-                        --cov-report=xml:/app/coverage.xml \
-                        --cov-report=term
-                    "
+                        --cov-report=xml:/tmp/coverage.xml \
+                        --cov-report=term && \
+                        cat /tmp/coverage.xml
+                    " > vuln-api/coverage.xml
+                    
+                    ls -lh vuln-api/coverage.xml
                 '''
             }
         }
 
-        stage('Export Coverage') {
-            steps {
-                sh '''
-                    docker compose run api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
-                '''
-            }
-        }
         
         stage('SonarQube Analysis') {
             environment {
