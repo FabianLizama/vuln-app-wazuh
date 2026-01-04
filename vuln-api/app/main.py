@@ -7,7 +7,7 @@ from typing import List
 from .db import Base, engine, get_db
 from . import models
 from .models import User, WazuhVulnerability
-from .auth import authenticate_user, create_access_token, get_current_user, get_password_hash
+from .auth import authenticate_user, create_access_token, get_current_user, hash_password
 from .wazuh_client import fetch_all_vulns
 from pydantic import BaseModel
 
@@ -32,7 +32,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 
     # 2. Hashear la contraseña (importante: nunca guardes texto plano)
     # Asumiendo que usas passlib/bcrypt como es estándar en FastAPI
-    hashed_password = get_password_hash(user_data.password)
+    hashed_password = hash_password(user_data.password)
 
     # 3. Crear el nuevo usuario
     new_user = models.User(
