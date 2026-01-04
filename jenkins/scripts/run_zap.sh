@@ -16,16 +16,13 @@ NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}
 echo "Contenedor detectado ID: $CONTAINER_ID"
 echo "Usando red detectada: $NET_NAME"
 
-# Asegurar archivos de reporte
 touch "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 chmod 777 "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 
-# Esperar a que la API responda (usamos el nombre del servicio interno que Docker DNS sí reconoce)
 echo "Esperando a que la API en $TARGET_URL esté lista..."
 docker run --rm --network "$NET_NAME" ghcr.io/zaproxy/zaproxy:stable \
   sh -c "until curl -sSf $TARGET_URL > /dev/null; do echo '.'; sleep 2; done"
 
-# Ejecutar el escaneo
 docker run --rm \
   --user root \
   --network "$NET_NAME" \
@@ -34,8 +31,8 @@ docker run --rm \
   zap-api-scan.py \
   -t "$TARGET_URL" \
   -f openapi \
-  -r "zap_report_${SCAN_ID}.html" \
-  -J "zap_report_${SCAN_ID}.json" \
+  -r "/zap/wrk/zap_report_${SCAN_ID}.html" \
+  -J "/zap/wrk/zap_report_${SCAN_ID}.json" \
   -I
 
 echo "Reporte generado exitosamente."
