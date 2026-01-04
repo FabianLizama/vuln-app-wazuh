@@ -2,11 +2,18 @@
 TARGET_URL=$1
 SCAN_ID=$2
 
-# Permisos para que ZAP escriba en la carpeta mapeada
+NET_NAME=$(docker network ls --filter name=app-network -q | head -n 1)
+
+if [ -z "$NET_NAME" ]; then
+    echo "Error: No se encontró la red app-network"
+    exit 1
+fi
+
+echo "Usando red: $NET_NAME"
 chmod 777 $(pwd)
 
 docker run --rm \
-  --network="nombre_de_tu_proyecto_app-network" \
+  --network "$NET_NAME" \
   -v $(pwd):/zap/wrk:rw \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py \
