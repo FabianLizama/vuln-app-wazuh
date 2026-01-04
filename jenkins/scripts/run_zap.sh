@@ -2,35 +2,37 @@
 TARGET_URL=$1
 SCAN_ID=$2
 
-# 1. Identificar red y limpiar restos de ejecuciones fallidas
+# 1. Buscar contenedor y red
 CONTAINER_ID=$(docker ps -aqf "name=-api-")
 NET_NAME=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$CONTAINER_ID")
 ZAP_CONTAINER_NAME="zap_scanner_${SCAN_ID}"
 
-# Borramos archivos locales de 0 bytes para evitar confusiones
+# 2. LIMPIEZA TOTAL: Borramos los archivos de 0 bytes antes de empezar
+# Si el archivo existe, ZAP a veces no puede sobrescribirlo en Windows
 rm -f "zap_report_${SCAN_ID}.html" "zap_report_${SCAN_ID}.json"
 docker rm -f "${ZAP_CONTAINER_NAME}" 2>/dev/null || true
 
-echo "Iniciando escaneo en contenedor aislado..."
+echo "Iniciando escaneo ZAP en red: $NET_NAME"
 
-# 2. Ejecutar ZAP SIN VOLUMEN (-v). Escribirá en su propia carpeta /zap/
-docker run --name "${ZAP_CONTAINER_NAME}" \
+# 3. EJECUCIÓN: Escribimos en /zap/wrk/ pero con nombres que NO existan fuera
+# Usamos --user root para saltar cualquier bloqueo de carpeta en Windows
+docker run --rm \
+  --user root \
   --network "$NET_NAME" \
+  -v "$(pwd):/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py \
   -t "$TARGET_URL" \
   -f openapi \
-  -r "zap_report.html" \
-  -J "zap_report.json" \
+  -r "zap_report_${SCAN_ID}.html" \
+  -J "zap_report_${SCAN_ID}.json" \
   -I
 
-# 3. EXTRAER los archivos desde el contenedor al host
-# Esto funciona siempre en Windows porque es una copia directa, no un montaje
-echo "Extrayendo reportes del contenedor..."
-docker cp "${ZAP_CONTAINER_NAME}:/zap/zap_report.html" "./zap_report_${SCAN_ID}.html"
-docker cp "${ZAP_CONTAINER_NAME}:/zap/zap_report.json" "./zap_report_${SCAN_ID}.json"
-
-# 4. Limpieza final
-docker rm "${ZAP_CONTAINER_NAME}"
-
-echo "Reporte extraído correctamente: zap_report_${SCAN_ID}.html"
+# 4. VALIDACIÓN: Si el archivo sigue pesando 0, le damos un martillazo de permisos
+if [ -f "zap_report_${SCAN_ID}.html" ]; then
+    chmod 666 "zap_report_${SCAN_ID}.html"
+    echo "Reporte generado con éxito."
+else
+    echo "Fallo crítico: El reporte no se creó."
+    exit 1
+fi
