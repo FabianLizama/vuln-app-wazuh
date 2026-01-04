@@ -39,17 +39,19 @@ pipeline {
             steps {
                 script {
                     docker.image('sonarsource/sonar-scanner-cli').inside("--network=vuln-app-wazuh_app-network --user=root") {
-                        sh """
-                        sonar-scanner \
+                        sh '''
+                            cd vuln-api
+
+                            sonar-scanner \
                             -Dsonar.projectKey=vuln-app-api \
                             -Dsonar.host.url=${SONAR_HOST_URL} \
                             -Dsonar.login=${SONAR_AUTH_TOKEN} \
-                            -Dsonar.sources=vuln-api/app \
-                            -Dsonar.tests=vuln-api/tests \
-                            -Dsonar.python.coverage.reportPaths=vuln-api/coverage.xml \
+                            -Dsonar.sources=app \
+                            -Dsonar.tests=tests \
+                            -Dsonar.python.coverage.reportPaths=coverage.xml \
                             -Dsonar.qualitygate.wait=true \
                             -Dsonar.qualitygate.timeout=300
-                        """
+                        '''
                     }
                 }
             }
