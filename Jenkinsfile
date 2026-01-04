@@ -19,7 +19,7 @@ pipeline {
                     cd /app && \
                     export PYTHONPATH=/app && \
                     coverage run --source=app -m pytest tests && \
-                    coverage xml --relative-files -o coverage.xml && \
+                    coverage xml -o coverage.xml && \
                     coverage report
                     "
 
