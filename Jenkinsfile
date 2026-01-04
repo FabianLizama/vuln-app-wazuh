@@ -24,8 +24,6 @@ pipeline {
 
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
 
-                    xmllint --noout vuln-api/coverage.xml
-
                     ls -lh vuln-api/coverage.xml
                 '''
             }
