@@ -14,7 +14,7 @@ echo "Reportes en: $REPORT_DIR"
 rm -f "$REPORT_DIR/zap_report_${SCAN_ID}.html" "$REPORT_DIR/zap_report_${SCAN_ID}.json" || true
 
 # Identificar contenedor API
-CONTAINER_ID=$(docker ps -qf "name=api")
+CONTAINER_ID=$(docker ps -qf "name=api-")
 if [ -z "$CONTAINER_ID" ]; then
     echo "Error: no se encontró contenedor API corriendo"
     exit 1
