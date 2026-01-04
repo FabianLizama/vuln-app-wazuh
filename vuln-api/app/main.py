@@ -37,7 +37,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     # 3. Crear el nuevo usuario
     new_user = models.User(
         username=user_data.username,
-        hashed_password=hashed_password
+        password_hash=hashed_password
     )
     
     db.add(new_user)
