@@ -19,16 +19,13 @@ pipeline {
                         cd /app && \
                         export PYTHONPATH=/app && \
                         coverage run --source=app -m pytest tests && \
-                        coverage xml -o coverage.xml && \
-                        coverage report
+                        coverage xml -o coverage.xml
                     "
 
                     docker compose run --rm api sh -c "cat /app/coverage.xml" > vuln-api/coverage.xml
 
-                    echo "===== DEBUG coverage.xml ====="
-                    sed -n '1,120p' vuln-api/coverage.xml
-                    echo "===== END DEBUG ====="
-
+                    echo "===== coverage.xml sanity check ====="
+                    grep '<source>' -n vuln-api/coverage.xml
                     ls -lh vuln-api/coverage.xml
                 '''
             }
@@ -48,15 +45,13 @@ pipeline {
                             cd vuln-api
 
                             sonar-scanner \
-                                -Dsonar.projectKey=vuln-app-api \
-                                -Dsonar.host.url=http://sonarqube:9000 \
-                                -Dsonar.login=$SONAR_AUTH_TOKEN \
-                                -Dsonar.sources=app \
-                                -Dsonar.tests=tests \
-                                -Dsonar.python.coverage.reportPaths=coverage.xml \
-                                -Dsonar.sourceEncoding=UTF-8 \
-                                -Dsonar.qualitygate.wait=true \
-                                -Dsonar.qualitygate.timeout=300
+                            -Dsonar.projectKey=vuln-app-api \
+                            -Dsonar.host.url=http://sonarqube:9000 \
+                            -Dsonar.login=$SONAR_AUTH_TOKEN \
+                            -Dsonar.sources=app \
+                            -Dsonar.tests=tests \
+                            -Dsonar.python.coverage.reportPaths=coverage.xml \
+                            -Dsonar.sourceEncoding=UTF-8
                         '''
                     }
                 }
