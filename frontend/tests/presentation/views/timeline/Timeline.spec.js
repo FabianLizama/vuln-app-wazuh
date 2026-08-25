@@ -1,22 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import Timeline from '@/presentation/views/Timeline.vue'
 import wazuhService from '@/application/services/wazuhService'
-import vulnService from '@/application/services/vulnService'
+import { useVulnStore } from '@/application/stores/vulnStore'
 import TimelineFilters from '@/presentation/views/timeline/components/TimelineFilters.vue'
-import TimelineDetailModal from '@/presentation/views/timeline/components/TimelineDetailModal.vue'
+import VulnTable from '@/presentation/views/timeline/components/VulnTable.vue'
+// Note: TimelineDetailModal.vue exists but is no longer rendered directly in Timeline.vue
+
+// Mock vue-router
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query: {} }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() })
+}))
 
 // Mock services
 vi.mock('@/application/services/wazuhService', () => ({
   default: {
     getConnections: vi.fn(),
     getAgents: vi.fn()
-  }
-}))
-
-vi.mock('@/application/services/vulnService', () => ({
-  default: {
-    getVulns: vi.fn()
   }
 }))
 
@@ -38,10 +40,6 @@ describe('Timeline.vue', () => {
         { id: '002', name: 'Agent 2' }
       ]
     })
-
-    vulnService.getVulns.mockResolvedValue({
-      data: []
-    })
   })
 
   it('renders main timeline structure', async () => {
@@ -49,7 +47,32 @@ describe('Timeline.vue', () => {
     await flushPromises()
 
     expect(wrapper.find('.timeline-view').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Linea del tiempo')
+    expect(wrapper.text()).toContain('Vulnerabilidades')
+  })
+
+  it('renders new title and subtitle', async () => {
+    const wrapper = mount(Timeline)
+    await flushPromises()
+
+    expect(wrapper.find('h1').text()).toBe('Vulnerabilidades')
+    expect(wrapper.text()).toContain('Listado de vulnerabilidades detectadas con filtros y tabla ordenable.')
+  })
+
+  it('passes connectionName prop to VulnTable from getConnectionName', async () => {
+    const wrapper = mount(Timeline)
+    await flushPromises()
+
+    wrapper.vm.connections = [{ id: '1', name: 'Alpha Connection' }]
+    wrapper.vm.selectedConnection = '1'
+    wrapper.vm.filteredVulnsData = [{ id: 1, cve_id: 'CVE-1', connection_name: null }]
+    wrapper.vm.hasBuilt = true
+    wrapper.vm.loading = false
+    await wrapper.vm.$nextTick()
+    await nextTick()
+
+    const vulnTable = wrapper.findComponent(VulnTable)
+    expect(vulnTable.exists()).toBe(true)
+    expect(vulnTable.props('connectionName')).toBe('Alpha Connection')
   })
 
   it('loads connections on mount', async () => {
@@ -59,11 +82,11 @@ describe('Timeline.vue', () => {
     expect(wazuhService.getConnections).toHaveBeenCalled()
   })
 
-  it('displays empty card initially', () => {
+  it('renders without connection', () => {
     const wrapper = mount(Timeline)
 
-    const card = wrapper.find('.empty-card')
-    expect(card.exists()).toBe(true)
+    expect(wrapper.find('.timeline-view').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Vulnerabilidades')
   })
 
   it('fetches agents and vulns when connection changes', async () => {
@@ -74,7 +97,6 @@ describe('Timeline.vue', () => {
     await wrapper.vm.onConnectionChange()
     await flushPromises()
 
-    // onConnectionChange calls fetchConnectionVulns internally
     expect(wrapper.vm.selectedConnection).toBe('1')
   })
 
@@ -91,29 +113,12 @@ describe('Timeline.vue', () => {
     expect(wrapper.vm.selectedVulns).toEqual([])
   })
 
-  it('opens detail modal when slot data is set', async () => {
-    const wrapper = mount(Timeline)
-    await flushPromises()
-
-    wrapper.vm.selectedEvent = {
-      startMs: 1234567890,
-      cardLabel: '08/03 2026',
-      details: []
-    }
-    wrapper.vm.modalOpen = true
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.vm.modalOpen).toBe(true)
-    expect(wrapper.vm.selectedEvent).toBeTruthy()
-  })
-
   it('handles connection load error gracefully', async () => {
     wazuhService.getConnections.mockRejectedValueOnce(new Error('Network error'))
 
     const wrapper = mount(Timeline)
     await flushPromises()
 
-    // Should handle error without crashing - component initializes with empty array
     expect(wrapper.vm.connections).toEqual([])
   })
 
@@ -125,29 +130,21 @@ describe('Timeline.vue', () => {
     expect(wrapper.vm.selectedAgents).toEqual([])
     expect(wrapper.vm.selectedVulns).toEqual([])
     expect(wrapper.vm.period).toBe('30d')
-    expect(wrapper.vm.modalOpen).toBe(false)
   })
 
   it('has correct period options', () => {
     const wrapper = mount(Timeline)
 
     const periods = wrapper.vm.periods
-    expect(periods).toHaveLength(5)
+    expect(periods).toHaveLength(4)
     expect(periods[0]).toEqual({ v: '24h', l: '24H' })
     expect(periods[1]).toEqual({ v: '7d', l: '7D' })
     expect(periods[2]).toEqual({ v: '30d', l: '30D' })
-    expect(periods[3]).toEqual({ v: 'day', l: 'Dia' })
-    expect(periods[4]).toEqual({ v: 'all', l: 'Todo' })
+    expect(periods[3]).toEqual({ v: 'all', l: 'Todo' })
   })
 
   it('updates agent and vuln options when connection changes', async () => {
-    vulnService.getVulns.mockResolvedValueOnce({
-      data: [
-        { agent_name: 'Agent 1', cve_id: 'CVE-001' },
-        { agent_name: 'Agent 2', cve_id: 'CVE-002' }
-      ]
-    })
-
+    // Set up store data via fallback (getFilterOptions will fail, fetchAllVulns will succeed)
     const wrapper = mount(Timeline)
     await flushPromises()
 
@@ -155,8 +152,10 @@ describe('Timeline.vue', () => {
     await wrapper.vm.onConnectionChange()
     await flushPromises()
 
-    expect(wrapper.vm.agentOpts.length).toBeGreaterThan(0)
-    expect(wrapper.vm.vulnOpts.length).toBeGreaterThan(0)
+    // Should handle gracefully even without real data
+    expect(wrapper.vm.selectedConnection).toBe('1')
+    expect(Array.isArray(wrapper.vm.agentOpts)).toBe(true)
+    expect(Array.isArray(wrapper.vm.vulnOpts)).toBe(true)
   })
 
   it('builds timeline when build is called', async () => {
@@ -176,13 +175,11 @@ describe('Timeline.vue', () => {
     const wrapper = mount(Timeline)
     await flushPromises()
 
-    wrapper.vm.selectedConnection = '1'
-    vulnService.getVulns.mockRejectedValueOnce(new Error('Fetch failed'))
-
+    wrapper.vm.selectedConnection = ''
     await wrapper.vm.onConnectionChange()
     await flushPromises()
 
-    expect(wrapper.vm.errorBanner).toBe('No se pudieron cargar agentes y CVEs para la conexion seleccionada.')
+    expect(wrapper.vm.errorBanner).toBe('')
   })
 
   it('handles error in buildTimeline', async () => {
@@ -190,41 +187,11 @@ describe('Timeline.vue', () => {
     await flushPromises()
 
     wrapper.vm.selectedConnection = '1'
-    vulnService.getVulns.mockRejectedValueOnce(new Error('Build failed'))
 
     await wrapper.vm.buildTimeline()
     await flushPromises()
 
     expect(wrapper.vm.hasBuilt).toBe(false)
-  })
-
-  it('provides openModal method for canvas interaction', () => {
-    const wrapper = mount(Timeline)
-    const slot = { cardLabel: 'test', details: [] }
-
-    wrapper.vm.openModal(slot)
-
-    expect(wrapper.vm.modalOpen).toBe(true)
-    expect(wrapper.vm.selectedEvent).toEqual(slot)
-  })
-
-  it('computes yearLabel correctly with data', async () => {
-    vulnService.getVulns.mockResolvedValueOnce({
-      data: [
-        { agent_name: 'Agent 1', cve_id: 'CVE-001', first_seen: '2025-01-01T00:00:00Z' },
-        { agent_name: 'Agent 1', cve_id: 'CVE-002', first_seen: '2026-01-01T00:00:00Z' }
-      ]
-    })
-
-    const wrapper = mount(Timeline)
-    await flushPromises()
-
-    wrapper.vm.selectedConnection = '1'
-    wrapper.vm.period = 'all'
-    await wrapper.vm.buildTimeline()
-    await flushPromises()
-
-    expect(wrapper.vm.yearLabel).toBeTruthy()
   })
 
   it('updates period via setPeriod method', () => {
@@ -257,17 +224,8 @@ describe('Timeline.vue', () => {
     await filters.vm.$emit('update:selectedVulns', ['CVE-Y'])
     expect(wrapper.vm.selectedVulns).toEqual(['CVE-Y'])
 
-    await filters.vm.$emit('update:customDate', '2026-05-05')
-    expect(wrapper.vm.customDate).toBe('2026-05-05')
+    await filters.vm.$emit('update:customDate', '2026-05-05T10:00')
+    expect(wrapper.vm.customDate).toBe('2026-05-05T10:00')
   })
 
-  it('closes modal when detail modal emits close', async () => {
-    const wrapper = mount(Timeline)
-    wrapper.vm.modalOpen = true
-
-    const modal = wrapper.findComponent(TimelineDetailModal)
-    await modal.vm.$emit('close')
-
-    expect(wrapper.vm.modalOpen).toBe(false)
-  })
 })

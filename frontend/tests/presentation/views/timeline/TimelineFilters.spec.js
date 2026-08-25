@@ -20,7 +20,6 @@ describe('TimelineFilters.vue', () => {
       { v: '24h', l: '24 horas' },
       { v: '7d', l: '7 días' },
       { v: '30d', l: '30 días' },
-      { v: 'day', l: 'Día' },
       { v: 'all', l: 'Todo' }
     ],
     customDate: '',
@@ -32,12 +31,18 @@ describe('TimelineFilters.vue', () => {
       props: defaultProps
     })
 
-    const select = wrapper.find('select')
-    expect(select.exists()).toBe(true)
+    // Open connection dropdown
+    const ddButtons = wrapper.findAll('.dd-btn')
+    await ddButtons[0].trigger('click')
+    await wrapper.vm.$nextTick()
 
-    await select.setValue('1')
-    expect(wrapper.emitted('update:selectedConnection')).toBeTruthy()
+    // Select first connection
+    const connButton = wrapper.find('.dd-item-btn')
+    await connButton.trigger('click')
+
+    expect(wrapper.emitted('update:selectedConnection')).toHaveLength(1)
     expect(wrapper.emitted('update:selectedConnection')[0]).toEqual([1])
+    expect(wrapper.emitted('connection-change')).toHaveLength(1)
   })
 
   it('shows agent selector when agents are available', () => {
@@ -61,7 +66,7 @@ describe('TimelineFilters.vue', () => {
     })
 
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[0].trigger('click')
+    await ddButtons[1].trigger('click')
 
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.dd-panel').exists()).toBe(true)
@@ -77,7 +82,7 @@ describe('TimelineFilters.vue', () => {
 
     // Open dropdown
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[0].trigger('click')
+    await ddButtons[1].trigger('click')
 
     // Search input should be visible
     const searchInput = wrapper.find('.dd-search')
@@ -97,26 +102,12 @@ describe('TimelineFilters.vue', () => {
     })
 
     const chips = wrapper.findAll('.chip')
-    expect(chips.length).toBe(5)
+    expect(chips).toHaveLength(4)
 
     // Click '7d' chip
     await chips[1].trigger('click')
-    expect(wrapper.emitted('set-period')).toBeTruthy()
+    expect(wrapper.emitted('set-period')).toHaveLength(1)
     expect(wrapper.emitted('set-period')[0]).toContain('7d')
-  })
-
-  it('shows date picker when period is "day"', async () => {
-    const wrapper = mount(TimelineFilters, {
-      props: {
-        ...defaultProps,
-        period: 'day',
-        customDate: '2026-03-08'
-      }
-    })
-
-    const dateInput = wrapper.find('input[type="date"]')
-    expect(dateInput.exists()).toBe(true)
-    expect(dateInput.element.value).toBe('2026-03-08')
   })
 
   it('emits vuln selection changes', async () => {
@@ -129,7 +120,7 @@ describe('TimelineFilters.vue', () => {
 
     // Open vuln dropdown
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[1].trigger('click')
+    await ddButtons[2].trigger('click')
     await wrapper.vm.$nextTick()
 
     // Check dropdown opened
@@ -145,7 +136,7 @@ describe('TimelineFilters.vue', () => {
     })
 
     await wrapper.find('.btn-primary').trigger('click')
-    expect(wrapper.emitted('build')).toBeTruthy()
+    expect(wrapper.emitted('build')).toHaveLength(1)
   })
 
   it('disables build button when no connection selected', () => {
@@ -154,7 +145,7 @@ describe('TimelineFilters.vue', () => {
     })
 
     const buildButton = wrapper.find('.btn-primary')
-    expect(buildButton.attributes('disabled')).toBeDefined()
+    expect(buildButton.element.disabled).toBe(true)
   })
 
   it('disables build button when loading', () => {
@@ -167,7 +158,7 @@ describe('TimelineFilters.vue', () => {
     })
 
     const buildButton = wrapper.find('.btn-primary')
-    expect(buildButton.attributes('disabled')).toBeDefined()
+    expect(buildButton.element.disabled).toBe(true)
     expect(buildButton.text()).toContain('Analizando...')
   })
 
@@ -180,8 +171,7 @@ describe('TimelineFilters.vue', () => {
     expect(chips[0].text()).toBe('24 horas')
     expect(chips[1].text()).toBe('7 días')
     expect(chips[2].text()).toBe('30 días')
-    expect(chips[3].text()).toBe('Día')
-    expect(chips[4].text()).toBe('Todo')
+    expect(chips[3].text()).toBe('Todo')
   })
 
   it('applies active class to selected period', () => {
@@ -206,7 +196,7 @@ describe('TimelineFilters.vue', () => {
 
     // Open dropdown
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[0].trigger('click')
+    await ddButtons[1].trigger('click')
     await wrapper.vm.$nextTick()
 
     // Click "Todos"
@@ -214,7 +204,7 @@ describe('TimelineFilters.vue', () => {
     const todosButton = ddActions.findAll('span')[0]
     await todosButton.trigger('click')
 
-    expect(wrapper.emitted('update:selectedAgents')).toBeTruthy()
+    expect(wrapper.emitted('update:selectedAgents')).toHaveLength(1)
     expect(wrapper.emitted('update:selectedAgents')[0][0]).toHaveLength(3)
   })
 
@@ -229,7 +219,7 @@ describe('TimelineFilters.vue', () => {
 
     // Open dropdown
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[0].trigger('click')
+    await ddButtons[1].trigger('click')
     await wrapper.vm.$nextTick()
 
     // Click "Limpiar"
@@ -237,7 +227,7 @@ describe('TimelineFilters.vue', () => {
     const clearButton = ddActions.findAll('span')[1]
     await clearButton.trigger('click')
 
-    expect(wrapper.emitted('update:selectedAgents')).toBeTruthy()
+    expect(wrapper.emitted('update:selectedAgents')).toHaveLength(1)
     expect(wrapper.emitted('update:selectedAgents')[0][0]).toHaveLength(0)
   })
 
@@ -250,12 +240,12 @@ describe('TimelineFilters.vue', () => {
     })
 
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[1].trigger('click') // Vulns dropdown
+    await ddButtons[2].trigger('click') // Vulns dropdown
 
     const todosButton = wrapper.findAll('.dd-panel .dd-actions span')[0]
     await todosButton.trigger('click')
 
-    expect(wrapper.emitted('update:selectedVulns')).toBeTruthy()
+    expect(wrapper.emitted('update:selectedVulns')).toHaveLength(1)
     expect(wrapper.emitted('update:selectedVulns')[0][0]).toHaveLength(defaultProps.vulnOptions.length)
   })
 
@@ -268,7 +258,7 @@ describe('TimelineFilters.vue', () => {
     })
 
     const ddButtons = wrapper.findAll('.dd-btn')
-    await ddButtons[1].trigger('click')
+    await ddButtons[2].trigger('click')
 
     const searchInput = wrapper.find('.dd-search')
     await searchInput.setValue('CVE-2023-002')
@@ -276,18 +266,131 @@ describe('TimelineFilters.vue', () => {
     expect(wrapper.vm.filteredVulns).toEqual(['CVE-2023-002'])
   })
 
-  it('updates custom date when input changes', async () => {
+  it('accordion — opening agents closes vulns', async () => {
     const wrapper = mount(TimelineFilters, {
       props: {
         ...defaultProps,
-        period: 'day'
+        selectedConnection: '1'
       }
     })
 
-    const dateInput = wrapper.find('input[type="date"]')
-    await dateInput.setValue('2026-03-10')
+    const ddButtons = wrapper.findAll('.dd-btn')
 
-    expect(wrapper.emitted('update:customDate')).toBeTruthy()
-    expect(wrapper.emitted('update:customDate')[0]).toEqual(['2026-03-10'])
+    // Open vulns dropdown first
+    await ddButtons[2].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(1)
+
+    // Now open agents — should close vulns
+    await ddButtons[1].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(1)
+  })
+
+  it('accordion — opening vulns closes agents', async () => {
+    const wrapper = mount(TimelineFilters, {
+      props: {
+        ...defaultProps,
+        selectedConnection: '1'
+      }
+    })
+
+    const ddButtons = wrapper.findAll('.dd-btn')
+
+    // Open agents dropdown first
+    await ddButtons[1].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(1)
+
+    // Now open vulns — should close agents
+    await ddButtons[2].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(1)
+  })
+
+  it('click outside closes active dropdown', async () => {
+    const wrapper = mount(TimelineFilters, {
+      props: {
+        ...defaultProps,
+        selectedConnection: '1'
+      }
+    })
+
+    // Open agents dropdown
+    const ddButtons = wrapper.findAll('.dd-btn')
+    await ddButtons[1].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(1)
+
+    // Click outside the dropdown
+    document.body.click()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.dd-panel')).toHaveLength(0)
+  })
+
+  it('toggles severity chips and emits update', async () => {
+    const wrapper = mount(TimelineFilters, {
+      props: {
+        ...defaultProps,
+        selectedConnection: '1',
+        severityOptions: [
+          { value: 'CRITICAL', label: 'Crítica' },
+          { value: 'HIGH', label: 'Alta' }
+        ]
+      }
+    })
+
+    // Click first severity chip
+    const chips = wrapper.findAll('.chip')
+    const critChip = chips.find(c => c.text().includes('Crítica'))
+    await critChip.trigger('click')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('update:selectedSeverities')).toHaveLength(1)
+    expect(wrapper.emitted('update:selectedSeverities')[0][0]).toContain('CRITICAL')
+  })
+
+  it('dateModel handles valid customDate', () => {
+    const wrapper = mount(TimelineFilters, {
+      props: {
+        ...defaultProps,
+        customDate: '2026-07-01T10:30'
+      }
+    })
+
+    expect(wrapper.vm.dateModel).toBeInstanceOf(Date)
+    expect(wrapper.vm.dateModel.getFullYear()).toBe(2026)
+    expect(wrapper.vm.dateModel.getMonth()).toBe(6) // 0-indexed, July = 6
+    expect(wrapper.vm.dateModel.getDate()).toBe(1)
+  })
+
+  it('dateModel returns null for invalid customDate', () => {
+    const wrapper = mount(TimelineFilters, {
+      props: {
+        ...defaultProps,
+        customDate: 'invalid-date'
+      }
+    })
+
+    expect(wrapper.vm.dateModel).toBeNull()
+  })
+
+  it('onDatePickerChange emits formatted customDate', () => {
+    const wrapper = mount(TimelineFilters, {
+      props: defaultProps
+    })
+
+    wrapper.vm.onDatePickerChange(new Date('2026-07-15T14:30:00'))
+    expect(wrapper.emitted('update:customDate')).toHaveLength(1)
+    expect(wrapper.emitted('update:customDate')[0][0]).toBe('2026-07-15T14:30')
+  })
+
+  it('onDatePickerChange ignores null date', () => {
+    const wrapper = mount(TimelineFilters, {
+      props: defaultProps
+    })
+
+    wrapper.vm.onDatePickerChange(null)
+    expect(wrapper.emitted('update:customDate')).toBeUndefined()
   })
 })
